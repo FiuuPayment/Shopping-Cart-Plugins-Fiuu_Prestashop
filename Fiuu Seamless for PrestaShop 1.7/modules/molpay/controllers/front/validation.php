@@ -55,7 +55,7 @@ class MOLPayValidationModuleFrontController extends ModuleFrontController {
 		$key0 = md5($tranID.$cartid.$status.$domain.$amount.$currency);
 		$key1 = md5($paydate.$domain.$key0.$appcode.$secretkey);
 
-		if ($skey != $key1)
+		if (!hash_equals($key1, (string)$skey))
 			$status = -1;
 		if($status == "00") {
 			$PS_STATUS = Configuration::get('PS_OS_PAYMENT');
