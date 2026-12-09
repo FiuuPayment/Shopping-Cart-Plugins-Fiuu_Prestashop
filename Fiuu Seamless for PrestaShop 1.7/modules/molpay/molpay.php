@@ -63,6 +63,17 @@ class MOLPay extends PaymentModule {
 			'Atome' 	=> array( 'name' => "Atome", 'logo' => "views/img/atome.png", 'currency' => array("MYR","SGD","THB","PHP") )
 		);
 
+	// Admin layout only: groups the channel checkboxes. Channels not listed here appear under "Others".
+	private $molpay_channel_groups = array(
+			'Credit / Debit Card'		=> array('credit', 'UPOP'),
+			'Online Banking (FPX)'		=> array('fpx_mb2u', 'fpx_cimbclicks', 'fpx_abb', 'fpx_abmb', 'fpx_amb', 'fpx_bimb', 'fpx_bkrm', 'fpx_bmmb', 'fpx_bsn', 'fpx_hlb', 'fpx_hsbc', 'fpx_kfh', 'fpx_ocbc', 'fpx_pbb', 'fpx_rhb', 'fpx_scb', 'fpx_uob'),
+			'Online Banking (Direct)'	=> array('maybank2u', 'cimbclicks', 'affinonline', 'amb', 'hlb', 'pbb', 'rhb', 'jompay'),
+			'E-Wallet / QR'				=> array('BOOST', 'MB2U_QRPay-Push', 'TNG-EWALLET', 'GrabPay', 'WeChatPayMY', 'alipay', 'paypal', 'RazerPay'),
+			'Cash / Over the Counter'	=> array('cash-711', 'cash-epay', 'Cash-Esapay'),
+			'Buy Now Pay Later'			=> array('Atome'),
+			'Other Countries'			=> array('ATMVA', 'dragonpay', 'paysbuy', 'NGANLUONG', 'enetsD'),
+		);
+
 	public function __construct() {
 		$this->name = 'molpay';
 		$this->tab = 'payments_gateways';
@@ -372,21 +383,60 @@ class MOLPay extends PaymentModule {
 			),
 		);
 		
-		foreach( $this->molpay_channels As $k => $v )
-		{
-			$fields_form['form']['input'][] = array(
-				'type' => 'checkbox',
-				'name' => $k,
-				'values' => array(
-					'query' => array(
-						array(
-							'id' => 'on',
-							'name' => $this->l($v['name'])." <small>(".implode(", ", $v['currency']).")</small>",
-							'val' => '1'
+		// Channels: one panel per group, inside the same form (setting keys stay "<channel>_on")
+		$grouped = array();
+		$listed = array();
+		foreach( $this->molpay_channel_groups As $group => $keys ) {
+			foreach( $keys As $k ) {
+				if( isset($this->molpay_channels[$k]) ) {
+					$grouped[$group][] = $k;
+					$listed[$k] = true;
+				}
+			}
+		}
+		foreach( $this->molpay_channels As $k => $v ) {
+			if( !isset($listed[$k]) )
+				$grouped['Others'][] = $k;
+		}
+
+		$channel_forms = array();
+		foreach( $grouped As $group => $keys ) {
+			$inputs = array(
+				array(
+					'type' => 'html',
+					'name' => 'select_all_'.count($channel_forms),
+					'html_content' => '<a href="#" onclick="$(this).closest(\'.panel\').find(\'input[type=checkbox]\').prop(\'checked\', true); return false;">'.$this->l('Select all').'</a>'
+						.' | <a href="#" onclick="$(this).closest(\'.panel\').find(\'input[type=checkbox]\').prop(\'checked\', false); return false;">'.$this->l('Clear all').'</a>'
+				)
+			);
+			foreach( $keys As $k ) {
+				$v = $this->molpay_channels[$k];
+				$inputs[] = array(
+					'type' => 'checkbox',
+					'name' => $k,
+					'values' => array(
+						'query' => array(
+							array(
+								'id' => 'on',
+								'name' => $this->l($v['name'])." <small>(".implode(", ", $v['currency']).")</small>",
+								'val' => '1'
+							),
 						),
+						'id' => 'id',
+						'name' => 'name'
+					)
+				);
+			}
+			$channel_forms[] = array(
+				'form' => array(
+					'legend' => array(
+						'title' => $this->l('Channels').': '.$this->l($group).' ('.count($keys).')',
+						'icon' => 'icon-credit-card'
 					),
-					'id' => 'id',
-					'name' => 'name'
+					'input' => $inputs,
+					'submit' => array(
+						'title' => $this->l('Save'),
+					)
 				)
 			);
 		}
@@ -409,7 +459,7 @@ class MOLPay extends PaymentModule {
 			'id_language' => $this->context->language->id
 		);
 
-		return $helper->generateForm(array($fields_form));
+		return $helper->generateForm(array_merge(array($fields_form), $channel_forms));
 	}
 
 	public function getConfigFieldsValues()
