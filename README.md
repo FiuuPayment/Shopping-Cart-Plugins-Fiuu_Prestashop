@@ -1,43 +1,73 @@
-[Shopping Cart Plugins] – RazerMS Prestashop
+[Shopping Cart Plugins] – Fiuu PrestaShop
 =====================
+
 <img src="https://user-images.githubusercontent.com/38641542/74424141-5a900f80-4e8c-11ea-9452-dfd4d9ae1361.jpg">
 
-The Razer Merchant Services Prestashop Plugin makes it easy to add Razer Merchant Services payment gateway to your Prestashop shopping cart.
+Fiuu Plugin for PrestaShop developed by Fiuu technical team.
 
-Prerequisites
--------------
+Introduction
+-----
 
-* PHP 5.2 or later.
-* Razer Merchant Services Production or Development [account](https://merchant.razer.com/v3/enrol-with-us/).
+This is the Fiuu Seamless payment module for PrestaShop 1.7. It adds Fiuu as a payment method at checkout, so shoppers can pay with cards, online banking, e-wallets and other channels enabled for your Fiuu account.
 
-Documentation
--------------
+Notes / Prerequisite
+-----
 
-* [Getting Started](https://github.com/RazerMS/Prestashop_Plugin/wiki#getting-started) - Everything you need to begin using this plugins.
-* [Contributing to the Plugin](https://github.com/RazerMS/Prestashop_Plugin/wiki/Contributing-to-the-Plugin)
-* [Plugin Releases](https://github.com/RazerMS/Prestashop_Plugin/releases)
+Fiuu is not responsible for any problems that might arise from the use of this module. 
+Use at your own risk. Please backup any critical data before proceeding. For any query or 
+assistance, please email support@fiuu.com.
 
-General documentation regarding the Razer Merchant Services API and related payment flows can be found on the Razer Merchant Serices' Merchant Admin Site.
+* PrestaShop 1.7.
+* Fiuu Production or Sandbox account, with the Merchant ID, Verify Key and Secret Key from the Fiuu merchant portal.
+
+
+Download
+-----
+
+[Fiuu Seamless for PrestaShop 1.7](https://github.com/FiuuPayment/Shopping-Cart-Plugins-Fiuu_Prestashop/tree/master/Fiuu%20Seamless%20for%20PrestaShop%201.7)
+
+
+Installations Guidance for PrestaShop Module
+-----------------------------
+
+1. Copy the `modules/molpay` folder into the `modules` folder of your PrestaShop installation.
+2. In the PrestaShop admin, go to **Modules → Module Manager**, find **Fiuu** and click **Install**.
+3. Click **Configure** and fill in:
+   - Merchant ID, Verify Key and Secret Key.
+   - Environment: **Production** for live payments, **Sandbox** for testing.
+   - Extended VCode: **Yes** only if Extended VCode is also enabled for your account in the Fiuu merchant portal.
+   - The payment channels to show at checkout.
+4. In the Fiuu merchant portal, set both the Callback URL and the Notification URL to:
+   `https://<your-shop-domain>/index.php?fc=module&module=molpay&controller=callback_ipn`
+
+
+Contribution
+------------
+
+You can contribute to this plugin by sending the pull request to this repository.
+
 
 ## Resources
+- GitHub:     https://github.com/FiuuPayment
+- Website:    https://fiuu.com/
+- Twitter:    https://twitter.com/FiuuPayment
+- YouTube:    https://www.youtube.com/@FiuuPayment
+- Facebook:   https://www.facebook.com/FiuuPayment/
+- Instagram:  https://www.instagram.com/FiuuPayment/
 
-- GitHub:     https://github.com/RazerMS
-- Website:    https://merchant.razer.com/
-- Twitter:    https://twitter.com/Razer_MS
-- YouTube:    https://www.youtube.com/c/RazerMerchantServices
-- Facebook:   https://www.facebook.com/RazerMerchantServices/
-- Instagram:  https://www.instagram.com/RazerMerchantServices/
 
-Support
--------
+## Support
 
-Merchant Technical Support / Customer Care : support-sa@razer.com <br>
-Sales/Reseller Enquiry : sales-sa@razer.com <br>
-Marketing Campaign : marketing-sa@razer.com <br>
-Channel/Partner Enquiry : channel-sa@razer.com <br>
-Media Contact : media-sa@razer.com <br>
-R&D and Tech-related Suggestion : technical-sa@razer.com <br>
-Abuse Reporting : abuse-sa@razer.com
+Submit issue to this repository or email to our support@fiuu.com
+
+Merchant Technical Support / Customer Care : support@fiuu.com<br>
+Sales/Reseller Enquiry : sales@fiuu.com<br>
+Marketing Campaign : marketing@fiuu.com<br>
+Channel/Partner Enquiry : channel@fiuu.com<br>
+Media Contact : media@fiuu.com<br>
+R&D and Tech-related Suggestion : technical@fiuu.com<br>
+Abuse Reporting : abuse@fiuu.com
+
 
 Additional Information
 ----------------------

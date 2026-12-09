@@ -1,12 +1,12 @@
 {
   "name": "prestashop/razerms",
-  "description": "PrestaShop module Razer Merchant Services",
-  "homepage": "https://github.com/RazerMS/Prestashop_Plugin",
+  "description": "PrestaShop module Fiuu",
+  "homepage": "https://github.com/FiuuPayment/Shopping-Cart-Plugins-Fiuu_Prestashop",
   "license": "AFL - Academic Free License (AFL 3.0)",
   "authors": [
     {
-      "name": "Razer Merchant Services Technical Teams",
-      "email": "support-sa@razer.com"
+      "name": "Fiuu Technical Team",
+      "email": "support@fiuu.com"
     }
   ],
   "require": {

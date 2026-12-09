@@ -1,9 +1,9 @@
 <?php
 /**
-* Razer Merchant Services Prestashop Plugin
+* Fiuu Prestashop Plugin
 *
 * @package Payment Method
-* @author Razer Merchant Services Technical Team <technical-sa@razer.com>
+* @author Fiuu Technical Team <technical@fiuu.com>
 *
 */
 class MOLPaycallback_ipnModuleFrontController extends ModuleFrontController {
@@ -117,9 +117,9 @@ class MOLPaycallback_ipnModuleFrontController extends ModuleFrontController {
 			$postdata = implode("&",$postData);
 
 			if(Configuration::get('MOLPAY_ENVIRONMENT') == "Sandbox")
-				$url = "https://sandbox.merchant.razer.com/MOLPay/API/chkstat/returnipn.php";
+				$url = "https://sandbox-payment.fiuu.com/RMS/API/chkstat/returnipn.php";
 			else
-				$url = "https://www.onlinepayment.com.my/MOLPay/API/chkstat/returnipn.php";
+				$url = "https://pay.fiuu.com/RMS/API/chkstat/returnipn.php";
 
 			$ch = curl_init();
 			curl_setopt($ch, CURLOPT_POST , 1 );

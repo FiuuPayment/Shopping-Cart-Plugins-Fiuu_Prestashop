@@ -64,7 +64,7 @@ class MOLPayPaymentModuleFrontController extends ModuleFrontController {
 		$currency_obj	= $this->context->currency;
 		$currency_code	= $currency_obj->iso_code;
 		
-		// Razer Merchant Services Parameters
+		// Fiuu Parameters
 		$molpayparams['status']			= true;
 		$molpayparams['mpsmerchantid']	= Configuration::get('MOLPAY_MERCHANT_ID');
 		$molpayparams['mpsamount']		= number_format( $this->context->cart->getOrderTotal(true, Cart::BOTH), 2, ".", "");

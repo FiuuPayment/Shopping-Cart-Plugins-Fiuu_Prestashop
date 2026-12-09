@@ -1,9 +1,9 @@
 <?php
 /**
-* Razer Merchant Services Prestashop Plugin
+* Fiuu Prestashop Plugin
 *
 * @package Payment Method
-* @author Razer Merchant Services Technical Team <technical-sa@razer.com>
+* @author Fiuu Technical Team <technical@fiuu.com>
 *
 */
 use PrestaShop\PrestaShop\Core\Payment\PaymentOption;
@@ -40,7 +40,7 @@ class MOLPay extends PaymentModule {
 			'fpx_rhb'		=> array( 'name' => "FPX RHB Bank(RHB Now)", 'logo' => "views/img/fpx_rhb.png", 'currency' => array("MYR") ),
 			'fpx_scb'		=> array( 'name' => "FPX Standard Chartered Bank", 'logo' => "views/img/fpx_scb.png", 'currency' => array("MYR") ),
 			'fpx_uob'		=> array( 'name' => "FPX United Overseas Bank (UOB)", 'logo' => "views/img/fpx_uob.png", 'currency' => array("MYR") ),
-			'cash-711' 		=> array( 'name' => "7-Eleven(Razer Cash)", 'logo' => "views/img/cash.png", 'currency' => array("MYR") ),
+			'cash-711' 		=> array( 'name' => "7-Eleven (Fiuu Cash)", 'logo' => "views/img/cash.png", 'currency' => array("MYR") ),
 			'ATMVA' 		=> array( 'name' => "ATM Transfer via Permata Bank", 'logo' => "views/img/Cash-PermataBank.png", 'currency' => array("IDR") ),
 			'dragonpay' 	=> array( 'name' => "Dragonpay", 'logo' => "views/img/dragonpay.png", 'currency' => array("PHP") ),
 			'paysbuy' 		=> array( 'name' => "PaysBuy", 'logo' => "views/img/paysbuy.png", 'currency' => array("THB","AUD","GBP","EUR","HKD","JPY","NZD","SGD","CHF","USD") ),
@@ -67,8 +67,8 @@ class MOLPay extends PaymentModule {
 		$this->name = 'molpay';
 		$this->tab = 'payments_gateways';
 		$this->version = '3.0.0';
-		$this->author = 'Razer Merchant Services Technical Teams';
-		$this->author_uri = 'https://github.com/RazerMS/Prestashop_Plugin';
+		$this->author = 'Fiuu';
+		$this->author_uri = 'https://github.com/FiuuPayment/Shopping-Cart-Plugins-Fiuu_Prestashop';
 		$this->controllers = array('payment', 'validation');
 		$this->bout_valide = $this->l('Validate');        
 		$this->currencies = true;
@@ -86,20 +86,20 @@ class MOLPay extends PaymentModule {
             $this->MOLPAY_ENVIRONMENT = $config['MOLPAY_ENVIRONMENT'];
 
 		parent::__construct();
-		$this->displayName = 'Razer Merchant Services - Leading Payment Gateway in South East Asia';
-		$this->description = $this->l('The leading payment gateway in South East Asia Grow your business with Razer Merchant Services payment solutions & free features: Physical Payment at 7-Eleven, Seamless Checkout, Tokenization, Loyalty Program and more.');
+		$this->displayName = 'Fiuu - Leading Payment Gateway in South East Asia';
+		$this->description = $this->l('The leading payment gateway in South East Asia Grow your business with Fiuu payment solutions & free features: Physical Payment at 7-Eleven, Seamless Checkout, Tokenization, Loyalty Program and more.');
 		$this->confirmUninstall = $this->l('Are you sure you want to delete your details ?');
 
 		if(!count(Currency::checkPaymentCurrencies($this->id)))
 				$this->warning = $this->l('No currency set for this module');
 		if(!isset($this->MOLPAY_MERCHANT_VKEY) || !isset($this->MOLPAY_MERCHANT_SKEY) || !isset($this->MOLPAY_MERCHANT_ID))
-				$this->warning = $this->l('Your Razer Merchant Services account must be set correctly');
+				$this->warning = $this->l('Your Fiuu account must be set correctly');
 		if(!isset($this->MOLPAY_ENVIRONMENT))
 				$this->warning = $this->l('This plugin required an environment type selected.');
 	}
 
 	/**
-	 * Install the Razer Merchant Services module into prestashop
+	 * Install the Fiuu module into prestashop
 	 * 
 	 * @return boolean
 	 */
@@ -111,7 +111,7 @@ class MOLPay extends PaymentModule {
 	}
 
 	/**
-	 * Uninstall the Razer Merchant Services module from prestashop
+	 * Uninstall the Fiuu module from prestashop
 	 * 
 	 * @return boolean
 	 */
@@ -129,7 +129,7 @@ class MOLPay extends PaymentModule {
 	}
 
 	/**
-	 * Validate the form submited by Razer Merchant Services configuration setting
+	 * Validate the form submited by Fiuu configuration setting
 	 * 
 	 */
 	protected function _postValidation() {
@@ -146,7 +146,7 @@ class MOLPay extends PaymentModule {
 	}
 
 	/**
-	 * Save/update the Razer Merchant Services configuration setting
+	 * Save/update the Fiuu configuration setting
 	 * 
 	 */
 	protected function _postProcess() {
@@ -162,7 +162,7 @@ class MOLPay extends PaymentModule {
 	}
 
 	/**
-	 * Display notification after saving the Razer Merchant Services configuration setting
+	 * Display notification after saving the Fiuu configuration setting
 	 * 
 	 */
 	private function _displayMOLPay() {
@@ -170,7 +170,7 @@ class MOLPay extends PaymentModule {
 	}
 
 	/**
-	 * Display the Razer Merchant Services configuration setting. <call private method>
+	 * Display the Fiuu configuration setting. <call private method>
 	 * 
 	 * @return string
 	 */
@@ -225,10 +225,10 @@ class MOLPay extends PaymentModule {
 		}
 
 		if (Configuration::get('MOLPAY_ENVIRONMENT')=='Sandbox') {
-			$js_file = "https://sandbox.merchant.razer.com/MOLPay/API/seamless/latest/js/MOLPay_seamless.deco.js";
+			$js_file = "https://sandbox-payment.fiuu.com/RMS/API/seamless/latest/js/MOLPay_seamless.deco.js";
 
 		} else {
-			$js_file = "https://pay.merchant.razer.com/RMS/API/seamless/latest/js/MOLPay_seamless.deco.js";
+			$js_file = "https://pay.fiuu.com/RMS/API/seamless/3.28/js/MOLPay_seamless.deco.js";
 		}
 		
 		$this->smarty->assign(array(
@@ -239,7 +239,7 @@ class MOLPay extends PaymentModule {
 
            $newOption = new PaymentOption();
            $newOption->setModuleName($this->name)
-                     ->setCallToActionText($this->l('Razer Merchant Services'))
+                     ->setCallToActionText($this->l('Fiuu'))
                      ->setAdditionalInformation($this->fetch('module:molpay/views/templates/front/payment_infos.tpl'));
 
            return [$newOption];
@@ -290,6 +290,7 @@ class MOLPay extends PaymentModule {
 		else
 			$this->smarty->assign('status', 'other');
         
+		$this->smarty->assign('returnipn_url', (Configuration::get('MOLPAY_ENVIRONMENT') == 'Sandbox') ? 'https://sandbox-payment.fiuu.com/RMS/API/chkstat/returnipn.php' : 'https://pay.fiuu.com/RMS/API/chkstat/returnipn.php');
 		return $this->fetch('module:molpay/views/templates/hook/payment_return.tpl');
 	}
 

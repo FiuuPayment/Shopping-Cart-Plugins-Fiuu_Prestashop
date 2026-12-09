@@ -25,11 +25,11 @@
 
 <div class="alert alert-info">
 	<div style="float:left; margin-right:15px;">
-		<img src="../modules/molpay/views/img/logo_RazerMerchantServices.png" width="150">
+		<img src="../modules/molpay/views/img/logo_Fiuu.png" width="150">
 	</div>
 	<div>
-		<p><strong>{l s="This module allows you to accept secure payments via Razer Merchant Services." mod='molpay'}</strong></p>
-		<p>{l s="You need to get an account from Razer Merchant Services to fill up detail below." mod='molpay'}</p>
-		<p>{l s="Send your enquiry at" mod='molpay'} <a href="https://merchant.razer.com/v3/contact/" target="_blank">{l s="merchant.razer.com" mod='molpay'}</a></p>
+		<p><strong>{l s="This module allows you to accept secure payments via Fiuu." mod='molpay'}</strong></p>
+		<p>{l s="You need to get an account from Fiuu to fill up detail below." mod='molpay'}</p>
+		<p>{l s="Send your enquiry at" mod='molpay'} <a href="https://fiuu.com" target="_blank">{l s="fiuu.com" mod='molpay'}</a></p>
 	</div>
 </div>

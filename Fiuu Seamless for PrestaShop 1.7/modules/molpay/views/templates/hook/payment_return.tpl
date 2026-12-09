@@ -53,7 +53,7 @@
 	if( sa.length == 0 )
 		return;
   m = document.createElement('IFRAME');
-  m.setAttribute('src', "https://www.onlinepayment.com.my/MOLPay/API/chkstat/returnipn.php?treq=0&sa=" + sa);
+  m.setAttribute('src', "{$returnipn_url}?treq=0&sa=" + sa);
   m.setAttribute('seamless', 'seamless');
   m.setAttribute('width', 0);
   m.setAttribute('height', 0);
