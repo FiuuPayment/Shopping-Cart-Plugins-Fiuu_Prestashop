@@ -18,27 +18,27 @@ class MOLPayValidationModuleFrontController extends ModuleFrontController {
 	 * @see FrontController::postProcess()
 	 */
 	public function postProcess() {
-		$cart = $this->context->cart;
-		if ($cart->id_customer == 0 || $cart->id_address_delivery == 0 || $cart->id_address_invoice == 0 || !$this->module->active)
-			Tools::redirect('index.php?controller=order&step=1');
+		// Fiuu returns the customer with a cross-site POST, so the browser does not send the shop cookie (SameSite=Lax).
+		// Do not write a new cookie here, or it replaces the customer's session before the order confirmation page.
+		if (!isset($_COOKIE[$this->context->cookie->getName()]))
+			$this->context->cookie->disallowWriting();
 
-		// Check that this payment option is still available in case the customer changed his address just before the end of the checkout process
-		$authorized = false;
-		foreach (Module::getPaymentModules() as $module)
-			if ($module['name'] == 'molpay')
-			{
-				$authorized = true;
-				break;
-			}
-		if (!$authorized)
-			die($this->module->l('This payment method is not available.', 'validation'));
+		$amount		= $_POST['amount'];
+		$cartid		= $_POST['orderid'];
+
+		// Load the cart from the returned order ID, not from the session
+		$cart = new Cart((int)$cartid);
+		if (!Validate::isLoadedObject($cart) || $cart->id_customer == 0 || !$this->module->active)
+			Tools::redirect('index.php?controller=order&step=1');
 
 		$customer = new Customer($cart->id_customer);
 		if (!Validate::isLoadedObject($customer))
 			Tools::redirect('index.php?controller=order&step=1');
 
-		$amount		= $_POST['amount'];             
-		$cartid		= $_POST['orderid'];
+		// The payment module checks below read the cart and customer from the context
+		$this->context->cart = $cart;
+		$this->context->customer = $customer;
+
 		$tranID		= $_POST['tranID'];
 		$status		= $_POST['status'];
 		$domain		= $_POST['domain']; 
