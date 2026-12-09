@@ -131,10 +131,7 @@ class MOLPayValidationModuleFrontController extends ModuleFrontController {
 		foreach($_POST as $k => $v)
 			$postData[]= $k."=".$v;
 		$postdata = implode("&",$postData);
-		if(Configuration::get('MOLPAY_ENVIRONMENT') == "Sandbox")
-			$url = "https://sandbox-payment.fiuu.com/RMS/API/chkstat/returnipn.php";
-		else
-			$url = "https://pay.fiuu.com/RMS/API/chkstat/returnipn.php";
+		$url = $this->module->getReturnIpnUrl();
 			
 		$ch = curl_init();
 		curl_setopt($ch, CURLOPT_POST , 1 );

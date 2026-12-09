@@ -236,12 +236,9 @@ class MOLPay extends PaymentModule {
 				
 		}
 
-		if (Configuration::get('MOLPAY_ENVIRONMENT')=='Sandbox') {
-			$js_file = "https://sandbox-payment.fiuu.com/RMS/API/seamless/latest/js/MOLPay_seamless.deco.js";
-
-		} else {
-			$js_file = "https://pay.fiuu.com/RMS/API/seamless/3.28/js/MOLPay_seamless.deco.js";
-		}
+		// Sandbox uses the latest seamless script; production uses version 3.28
+		$js_version = (Configuration::get('MOLPAY_ENVIRONMENT') == 'Sandbox') ? 'latest' : '3.28';
+		$js_file = $this->getPaymentHost().'/RMS/API/seamless/'.$js_version.'/js/MOLPay_seamless.deco.js';
 		
 		$this->smarty->assign(array(
 				'seamless_js_file' => $js_file,
@@ -303,7 +300,7 @@ class MOLPay extends PaymentModule {
 		else
 			$this->smarty->assign('status', 'other');
         
-		$this->smarty->assign('returnipn_url', (Configuration::get('MOLPAY_ENVIRONMENT') == 'Sandbox') ? 'https://sandbox-payment.fiuu.com/RMS/API/chkstat/returnipn.php' : 'https://pay.fiuu.com/RMS/API/chkstat/returnipn.php');
+		$this->smarty->assign('returnipn_url', $this->getReturnIpnUrl());
 		return $this->fetch('module:molpay/views/templates/hook/payment_return.tpl');
 	}
 
@@ -482,6 +479,24 @@ class MOLPay extends PaymentModule {
 			$result[ $k."_on" ] = Tools::getValue($k."_on", Configuration::get($k."_on"));
 
 		return $result;
+	}
+
+	/**
+	 * Fiuu payment host for the selected environment
+	 * 
+	 * @return string
+	 */
+	public function getPaymentHost() {
+		return (Configuration::get('MOLPAY_ENVIRONMENT') == 'Sandbox') ? 'https://sandbox-payment.fiuu.com' : 'https://pay.fiuu.com';
+	}
+
+	/**
+	 * Fiuu return IPN URL for the selected environment
+	 * 
+	 * @return string
+	 */
+	public function getReturnIpnUrl() {
+		return $this->getPaymentHost().'/RMS/API/chkstat/returnipn.php';
 	}
 }
 ?>
