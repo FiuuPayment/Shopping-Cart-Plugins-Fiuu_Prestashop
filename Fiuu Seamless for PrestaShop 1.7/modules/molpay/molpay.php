@@ -122,7 +122,7 @@ class MOLPay extends PaymentModule {
 					return false;
 			}
 		}
-		if (!Configuration::deleteByName('MOLPAY_MERCHANT_VKEY') || !Configuration::deleteByName('MOLPAY_MERCHANT_SKEY') || !Configuration::deleteByName('MOLPAY_MERCHANT_ID') || !Configuration::deleteByName('MOLPAY_ENVIRONMENT') || !parent::uninstall())
+		if (!Configuration::deleteByName('MOLPAY_MERCHANT_VKEY') || !Configuration::deleteByName('MOLPAY_MERCHANT_SKEY') || !Configuration::deleteByName('MOLPAY_MERCHANT_ID') || !Configuration::deleteByName('MOLPAY_ENVIRONMENT') || !Configuration::deleteByName('MOLPAY_EXTENDED_VCODE') || !parent::uninstall())
 			return false;
 		else
 			return true;
@@ -155,6 +155,7 @@ class MOLPay extends PaymentModule {
 			Configuration::updateValue('MOLPAY_MERCHANT_VKEY', Tools::getValue('merchant_vkey'));
             Configuration::updateValue('MOLPAY_MERCHANT_SKEY', Tools::getValue('merchant_skey'));
 			Configuration::updateValue('MOLPAY_ENVIRONMENT', Tools::getValue('environment'));
+			Configuration::updateValue('MOLPAY_EXTENDED_VCODE', (int)Tools::getValue('extended_vcode'));
 			foreach( $this->molpay_channels As $k => $v )
 				Configuration::updateValue($k."_on", Tools::getValue($k."_on"));
 		}
@@ -352,6 +353,17 @@ class MOLPay extends PaymentModule {
 							'id' => 'environment',
 							'name' => 'name'
 						)
+					),
+					array(
+						'type' => 'switch',
+						'label' => $this->l('Extended VCode'),
+						'desc' => $this->l('Adds the currency to the VCode. Enable only if Extended VCode is also enabled for your account in the Fiuu merchant portal. Default: No.'),
+						'name' => 'extended_vcode',
+						'is_bool' => true,
+						'values' => array(
+							array('id' => 'extended_vcode_on', 'value' => 1, 'label' => $this->l('Yes')),
+							array('id' => 'extended_vcode_off', 'value' => 0, 'label' => $this->l('No')),
+						)
 					)
 				),
 				'submit' => array(
@@ -412,6 +424,7 @@ class MOLPay extends PaymentModule {
 			'merchant_vkey' => Tools::getValue('merchant_vkey', Configuration::get('MOLPAY_MERCHANT_VKEY')),
 			'merchant_skey' => Tools::getValue('merchant_skey', Configuration::get('MOLPAY_MERCHANT_SKEY')),
 			'environment' 	=> Tools::getValue('environment', $MOLPAY_ENVIRONMENT),
+			'extended_vcode' => (int)Tools::getValue('extended_vcode', Configuration::get('MOLPAY_EXTENDED_VCODE')),
 		);
 		
 		foreach( $this->molpay_channels As $k => $v )

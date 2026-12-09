@@ -79,7 +79,10 @@ class MOLPayPaymentModuleFrontController extends ModuleFrontController {
 		}
 		$molpayparams['mpscountry']		= $country_obj->iso_code;
 		$molpayparams['mpschannel']		= $_POST['payment_options'];
-		$molpayparams['mpsvcode']		= md5($molpayparams['mpsamount'].$molpayparams['mpsmerchantid'].$molpayparams['mpsorderid'].Configuration::get('MOLPAY_MERCHANT_VKEY'));
+		$vcode_str = $molpayparams['mpsamount'].$molpayparams['mpsmerchantid'].$molpayparams['mpsorderid'].Configuration::get('MOLPAY_MERCHANT_VKEY');
+		if (Configuration::get('MOLPAY_EXTENDED_VCODE'))
+			$vcode_str .= $currency_code; // same value as mpscurrency
+		$molpayparams['mpsvcode']		= md5($vcode_str);
 		$molpayparams['mpscurrency']	= $currency_code;
 		$molpayparams['mpslangcode']	= "en";
 		$molpayparams['mpsapiversion']	= "";
