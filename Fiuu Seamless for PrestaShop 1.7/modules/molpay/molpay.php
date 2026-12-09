@@ -252,7 +252,8 @@ class MOLPay extends PaymentModule {
            $newOption = new PaymentOption();
            $newOption->setModuleName($this->name)
                      ->setCallToActionText($this->l('Fiuu'))
-                     ->setAdditionalInformation($this->fetch('module:molpay/views/templates/front/payment_infos.tpl'));
+                     ->setAdditionalInformation($this->fetch('module:molpay/views/templates/front/payment_infos.tpl'))
+                     ->setForm($this->fetch('module:molpay/views/templates/front/payment_form.tpl'));
 
            return [$newOption];
         }

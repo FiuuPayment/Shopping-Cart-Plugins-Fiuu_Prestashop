@@ -22,28 +22,27 @@
 *  @license    http://opensource.org/licenses/afl-3.0.php  Academic Free License (AFL 3.0)
 *  International Registered Trademark & Property of PrestaShop SA
 *}
-<script src="https://ajax.googleapis.com/ajax/libs/jquery/1.9.1/jquery.min.js"></script>
-
 <section>
 <div id="pm_molpay" class="payment_module">
   <p>
-    {l s='Pay by' mod='molpay'}&nbsp;<small>{l s='(Please select bank listed below to proceed)' mod='molpay'}</small>
+    {l s='Pay by' mod='molpay'}&nbsp;<small>{l s='(Please select a payment channel below, then click Place order)' mod='molpay'}</small>
   </p>
-  <form id="frm_molpay" method="POST" action="{$link->getModuleLink('molpay', 'payment')|escape:'html'}" role="molpayseamless">
+  <div id="frm_molpay_error" class="alert alert-danger" style="display:none;">{l s='Please select a payment channel.' mod='molpay'}</div>
+  <div id="molpay_channels">
     <div class="container">
       <div class="row">
         {if $av_channels}
         {foreach from=$av_channels  key=k item=v}
         <div class='col-sm-4 text-center p-t-sm p-b-sm'>
                 <label for='{$k}_on'><img width='150px' class='img-responsive' title='{$v['name']}' src='{$v['logo']}'></label>
-                <center><input id='{$k}_on' type='radio' required value='{$k}' name='payment_options'><center>
+                <center><input id='{$k}_on' type='radio' value='{$k}' name='molpay_channel'><center>
                 </div>
         {/foreach}
         {else}
             <div class='alert alert-danger'>There is no payment option available for this currency. Please use others currency.</div>
         {/if}
     </div>
-  </form>
+  </div>
 </div>
 </section>
 <style>
@@ -71,18 +70,33 @@
 #pm_molpay .p-b-sm {
   padding-bottom: 5px;
 }
-#frm_molpay img {
+#molpay_channels img {
   border: 2px solid grey;
   border-radius: 10px;
 }
 </style>
 
 <script>
-$(document).ready( function(){
+// Uses PrestaShop's own jQuery (loaded at the end of the page).
+// The channel list is shown here; the selected channel is copied into the hidden form #frm_molpay
+// (payment_form.tpl). PrestaShop's "Place order" button submits that form and the Fiuu seamless script opens the payment.
+document.addEventListener('DOMContentLoaded', function() {
+	var $ = window.jQuery;
 	$.getScript("{$seamless_js_file}");
-	$('input[name=payment_options]').on('click', function(){
-		$('#frm_molpay').trigger("submit");
-		//return false;
+	$('#frm_molpay').on('submit', function(e) {
+		if (!$('#molpay_payment_options').val()) {
+			e.preventDefault();
+			e.stopImmediatePropagation();
+			e.stopPropagation();
+			$('#frm_molpay_error').show();
+			$('#payment-confirmation button, .js-payment-confirmation button').removeClass('disabled');
+			return false;
+		}
+		$('#frm_molpay_error').hide();
+	});
+	$('input[name=molpay_channel]').on('change', function() {
+		$('#molpay_payment_options').val($(this).val());
+		$('#frm_molpay_error').hide();
 	});
 });
 </script>
