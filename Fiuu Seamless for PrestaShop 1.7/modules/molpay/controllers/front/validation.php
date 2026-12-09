@@ -11,10 +11,10 @@ class MOLPayValidationModuleFrontController extends ModuleFrontController {
 	public $display_column_left = false;
 	public $display_column_right = false;
 	public $ssl = true;
-    
+
 	/**
-	 * 
-	 * 
+	 *
+	 *
 	 * @see FrontController::postProcess()
 	 */
 	public function postProcess() {
@@ -41,7 +41,7 @@ class MOLPayValidationModuleFrontController extends ModuleFrontController {
 
 		$tranID		= $_POST['tranID'];
 		$status		= $_POST['status'];
-		$domain		= $_POST['domain']; 
+		$domain		= $_POST['domain'];
 		$currency	= $_POST['currency'];
 		$appcode	= $_POST['appcode'];
 		$paydate	= $_POST['paydate'];
@@ -64,14 +64,14 @@ class MOLPayValidationModuleFrontController extends ModuleFrontController {
 			$PS_STATUS = Configuration::get('PS_OS_PREPARATION');
 		else{
 			$PS_STATUS = Configuration::get('PS_OS_ERROR');
-		}	
+		}
 		$objOrder = new Order( (int)Order::getOrderByCartId($cartid) );
 		if (Order::getOrderByCartId($cartid) === false )
 		{
 			$cart = new Cart($cartid);
 			if ($cart->id_customer == 0 || $cart->id_address_delivery == 0 || $cart->id_address_invoice == 0 || !$this->module->active)
 				exit;
-			
+
 			// Check that this payment option is still available in case the customer changed his address just before the end of the checkout process
 			$authorized = false;
 			foreach (Module::getPaymentModules() as $module)
@@ -89,14 +89,14 @@ class MOLPayValidationModuleFrontController extends ModuleFrontController {
 
 			$extra_vars['transaction_id'] = $tranID;
 			$this->module->validateOrder(
-				$cartid, 
-				$PS_STATUS, 
-				$amount, 
-				$this->module->displayName, 
-				implode("\n ", $response), 
-				$extra_vars, 
+				$cartid,
+				$PS_STATUS,
+				$amount,
+				$this->module->displayName,
+				implode("\n ", $response),
+				$extra_vars,
 				null,
-				false, 
+				false,
 				$customer->secure_key,
 				null);
 		}
@@ -109,14 +109,14 @@ class MOLPayValidationModuleFrontController extends ModuleFrontController {
 				$new_history->id_order = (int)$objOrder->id;
 				$new_history->changeIdOrderState($PS_STATUS, $objOrder, true);
 				$new_history->addWithemail(true);
-				
+
 				$payment = $objOrder->getOrderPaymentCollection();
 				if (isset($payment[0]))
 				{
 					$payment[0]->transaction_id = $tranID;
 					$payment[0]->save();
 				}
-				
+
 				$msg = new Message();
 				$msg->message = ( (count($response) > 0)  ? implode("\n ", $response) : "Missing POST value" );
 				$msg->id_cart = (int)$cartid;
@@ -132,7 +132,7 @@ class MOLPayValidationModuleFrontController extends ModuleFrontController {
 			$postData[]= $k."=".$v;
 		$postdata = implode("&",$postData);
 		$url = $this->module->getReturnIpnUrl();
-			
+
 		$ch = curl_init();
 		curl_setopt($ch, CURLOPT_POST , 1 );
 		curl_setopt($ch, CURLOPT_POSTFIELDS , $postdata );
@@ -142,7 +142,7 @@ class MOLPayValidationModuleFrontController extends ModuleFrontController {
 		curl_setopt($ch, CURLOPT_SSL_VERIFYPEER , FALSE);
 		$result = curl_exec( $ch );
 		curl_close( $ch );
-	
+
 		Tools::redirect('index.php?controller=order-confirmation&id_cart='.$cartid.'&id_module='.$this->module->id.'&id_order='.$this->module->currentOrder.'&key='.$customer->secure_key);
 	}
 }

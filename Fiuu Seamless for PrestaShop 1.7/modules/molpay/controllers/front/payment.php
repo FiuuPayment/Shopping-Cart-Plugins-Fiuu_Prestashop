@@ -45,7 +45,7 @@ class MOLPayPaymentModuleFrontController extends ModuleFrontController {
 				'error_code'	  => "500",
 				'error_desc'    => "Internal Server Error",
 				'failureurl'    => ( ($_SERVER['HTTPS'] == "on") ? "https" : "http" )."://".$_SERVER['HTTP_HOST'].__PS_BASE_URI__."index.php?controller=order"
-				);
+			);
 			echo json_encode( $molpayparams );
 			exit;
 			$this->context->smarty->assign(array(
@@ -63,7 +63,7 @@ class MOLPayPaymentModuleFrontController extends ModuleFrontController {
 
 		$currency_obj	= $this->context->currency;
 		$currency_code	= $currency_obj->iso_code;
-		
+
 		// Fiuu Parameters
 		$molpayparams['status']			= true;
 		$molpayparams['mpsmerchantid']	= Configuration::get('MOLPAY_MERCHANT_ID');
@@ -90,7 +90,7 @@ class MOLPayPaymentModuleFrontController extends ModuleFrontController {
 
 		echo json_encode( $molpayparams );
 		exit;
-		
+
 		$this->context->smarty->assign(array(
 			'status'		=> $molpayparams['status'],
 			'mpsmerchantid'	=> $molpayparams['mpsmerchantid'],
@@ -108,7 +108,7 @@ class MOLPayPaymentModuleFrontController extends ModuleFrontController {
 			'mpsapiversion'	=> $molpayparams['mpsapiversion'],
 			'mpsreturnurl'	=> $molpayparams['mpsreturnurl'],
 		));
-		
+
 		$this->setTemplate('payment_execution.tpl');
 	}
 }
