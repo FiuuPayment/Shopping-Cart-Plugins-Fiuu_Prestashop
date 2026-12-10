@@ -37,8 +37,9 @@ Installations Guidance for PrestaShop Module
    - Environment: **Production** for live payments, **Sandbox** for testing.
    - Extended VCode: **Yes** only if Extended VCode is also enabled for your account in the Fiuu merchant portal.
    - The payment channels to show at checkout.
-4. In the Fiuu merchant portal, set both the Callback URL and the Notification URL to:
-   `https://<your-shop-domain>/index.php?fc=module&module=molpay&controller=callback_ipn`
+4. In the Fiuu merchant portal, set:
+   - Callback URL: `https://<your-shop-domain>/index.php?fc=module&module=molpay&controller=callback_ipn`
+   - Notification URL: `https://<your-shop-domain>/index.php?fc=module&module=molpay&controller=notification_ipn`
 
 
 Contribution
