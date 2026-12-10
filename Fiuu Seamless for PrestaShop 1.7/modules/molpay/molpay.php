@@ -496,7 +496,7 @@ class MOLPay extends PaymentModule {
 	 * @return string
 	 */
 	public function getReturnIpnUrl() {
-		return $this->getPaymentHost().'/RMS/API/chkstat/returnipn.php';
+		return $this->getPaymentHost().'/MOLPay/API/chkstat/returnipn.php';
 	}
 }
 ?>
