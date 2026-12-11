@@ -1,0 +1,19 @@
+{
+  "name": "prestashop/fiuu",
+  "description": "PrestaShop module Fiuu",
+  "homepage": "https://github.com/FiuuPayment/Shopping-Cart-Plugins-Fiuu_Prestashop",
+  "license": "AFL - Academic Free License (AFL 3.0)",
+  "authors": [
+    {
+      "name": "Fiuu Technical Team",
+      "email": "support@fiuu.com"
+    }
+  ],
+  "require": {
+    "php": ">=5.3.2"
+  },
+  "config": {
+    "preferred-install": "dist"
+  },
+  "type": "prestashop-module"
+}
