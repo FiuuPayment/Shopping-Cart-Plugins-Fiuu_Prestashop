@@ -45,7 +45,7 @@ class MOLPayValidationModuleFrontController extends ModuleFrontController {
 		$currency	= $_POST['currency'];
 		$appcode	= $_POST['appcode'];
 		$paydate	= $_POST['paydate'];
-		$skey		= $_POST['skey'];
+		$skey		= isset($_POST['skey']) ? $_POST['skey'] : '';
 		$response	= array();
 		foreach( $_POST As $k => $v )
 			$response[] = "[".$k."]=".$v;
@@ -55,8 +55,12 @@ class MOLPayValidationModuleFrontController extends ModuleFrontController {
 		$key0 = md5($tranID.$cartid.$status.$domain.$amount.$currency);
 		$key1 = md5($paydate.$domain.$key0.$appcode.$secretkey);
 
-		if (!hash_equals($key1, (string)$skey))
-			$status = -1;
+		// Invalid skey or another merchant ID: leave the order unchanged
+		if (!hash_equals($key1, (string)$skey) || (string)$domain !== trim(Configuration::get('MOLPAY_MERCHANT_ID'))) {
+			$this->errors[] = $this->module->l('Invalid payment response. Please contact the store.', 'validation');
+			$this->redirectWithNotifications('index.php?controller=order&step=1');
+		}
+
 		if($status == "00") {
 			$PS_STATUS = Configuration::get('PS_OS_PAYMENT');
 		}
@@ -139,7 +143,7 @@ class MOLPayValidationModuleFrontController extends ModuleFrontController {
 		curl_setopt($ch, CURLOPT_URL , $url );
 		curl_setopt($ch, CURLOPT_HEADER , 0 );
 		curl_setopt($ch, CURLOPT_RETURNTRANSFER , 0 );
-		curl_setopt($ch, CURLOPT_SSL_VERIFYPEER , FALSE);
+		curl_setopt($ch, CURLOPT_SSL_VERIFYPEER , TRUE);
 		$result = curl_exec( $ch );
 		curl_close( $ch );
 
