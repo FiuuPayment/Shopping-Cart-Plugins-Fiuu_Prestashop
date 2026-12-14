@@ -15,57 +15,66 @@ class MOLPaycallback_ipnModuleFrontController extends ModuleFrontController {
 	 * @see FrontController::postProcess()
 	 */
 	public function postProcess() {
-		$nbcb		= $_POST['nbcb'];
-		$amount		= $_POST['amount'];
-		$cartid		= $_POST['orderid'];
-		$tranID		= $_POST['tranID'];
-		$status		= $_POST['status'];
-		$domain		= $_POST['domain'];
-		$currency	= $_POST['currency'];
-		$appcode	= $_POST['appcode'];
-		$paydate	= $_POST['paydate'];
-		$skey		= isset($_POST['skey']) ? $_POST['skey'] : '';
-		$response	= array();
-		foreach( $_POST As $k => $v )
+		$nbcb = $_POST['nbcb'];
+		$amount = $_POST['amount'];
+		$cartid = $_POST['orderid'];
+		$tranID = $_POST['tranID'];
+		$status = $_POST['status'];
+		$domain = $_POST['domain'];
+		$currency = $_POST['currency'];
+		$appcode = $_POST['appcode'];
+		$paydate = $_POST['paydate'];
+		$skey = isset($_POST['skey']) ? $_POST['skey'] : '';
+		$response = array();
+
+		foreach ($_POST as $k => $v) {
 			$response[] = "[".$k."]=".$v;
-		$vkey		= Configuration::get('MOLPAY_MERCHANT_VKEY');
-		$secretkey	= Configuration::get('MOLPAY_MERCHANT_SKEY');
+		}
+
+		$vkey = Configuration::get('MOLPAY_MERCHANT_VKEY');
+		$secretkey = Configuration::get('MOLPAY_MERCHANT_SKEY');
 
 		$key0 = md5($tranID.$cartid.$status.$domain.$amount.$currency);
 		$key1 = md5($paydate.$domain.$key0.$appcode.$secretkey);
 
 		// Invalid skey or another merchant ID: leave the order unchanged
-		if (!hash_equals($key1, (string)$skey) || (string)$domain !== trim(Configuration::get('MOLPAY_MERCHANT_ID')))
+		if (!hash_equals($key1, (string)$skey) || (string)$domain !== trim(Configuration::get('MOLPAY_MERCHANT_ID'))) {
 			exit;
-
-		if($status == "00") {
-			$PS_STATUS = Configuration::get('PS_OS_PAYMENT');
 		}
-		elseif($status == "22") {
+
+		if ($status == "00") {
+			$PS_STATUS = Configuration::get('PS_OS_PAYMENT');
+		} elseif ($status == "22") {
 			$PS_STATUS = Configuration::get('PS_OS_PREPARATION');
 		} else {
 			$PS_STATUS = Configuration::get('PS_OS_ERROR');
 		}
 
-		$objOrder = new Order( (int)Order::getOrderByCartId($cartid) );
-		if (Order::getOrderByCartId($cartid) === false )
-		{
+		$objOrder = new Order((int)Order::getOrderByCartId($cartid));
+
+		if (Order::getOrderByCartId($cartid) === false) {
 			$cart = new Cart($cartid);
-			if ($cart->id_customer == 0 || $cart->id_address_delivery == 0 || $cart->id_address_invoice == 0 || !$this->module->active)
+
+			if ($cart->id_customer == 0 || $cart->id_address_delivery == 0 || $cart->id_address_invoice == 0 || !$this->module->active) {
 				exit;
+			}
 
 			// Check that this payment option is still available in case the customer changed his address just before the end of the checkout process
 			$authorized = false;
-			if (Module::isEnabled("molpay"))
-			{
+
+			if (Module::isEnabled("molpay")) {
 				$authorized = true;
 			}
-			if (!$authorized)
+
+			if (!$authorized) {
 				exit;
+			}
 
 			$customer = new Customer($cart->id_customer);
-			if (!Validate::isLoadedObject($customer))
+
+			if (!Validate::isLoadedObject($customer)) {
 				exit;
+			}
 
 			$extra_vars['transaction_id'] = $tranID;
 			$this->module->validateOrder(
@@ -78,28 +87,26 @@ class MOLPaycallback_ipnModuleFrontController extends ModuleFrontController {
 				null,
 				false,
 				$customer->secure_key,
-				null);
-		}
-		else
-		{
+				null
+			);
+		} else {
 			$current_state = $objOrder->current_state;
 
-			if($current_state != 2)
-			{
+			if ($current_state != 2) {
 				$new_history = new OrderHistory();
 				$new_history->id_order = (int)$objOrder->id;
 				$new_history->changeIdOrderState($PS_STATUS, $objOrder, true);
 				$new_history->addWithemail(true);
 
 				$payment = $objOrder->getOrderPaymentCollection();
-				if (isset($payment[0]))
-				{
+
+				if (isset($payment[0])) {
 					$payment[0]->transaction_id = $tranID;
 					$payment[0]->save();
 				}
 
 				$msg = new Message();
-				$msg->message = ( (count($response) > 0)  ? implode("\n ", $response) : "Missing POST value" );
+				$msg->message = ((count($response) > 0) ? implode("\n ", $response) : "Missing POST value");
 				$msg->id_cart = (int)$cartid;
 				$msg->id_customer = (int)($objOrder->id_customer);
 				$msg->id_order = (int)$objOrder->id;
@@ -113,23 +120,27 @@ class MOLPaycallback_ipnModuleFrontController extends ModuleFrontController {
 			exit();
 		} else {
 			$_POST['treq'] = 1; // Additional parameter for IPN
-			foreach ($_POST as $k => $v)
-				$postData[]= $k."=".$v;
-			$postdata = implode("&",$postData);
+
+			foreach ($_POST as $k => $v) {
+				$postData[] = $k."=".$v;
+			}
+
+			$postdata = implode("&", $postData);
 
 			$url = $this->module->getReturnIpnUrl();
 
 			$ch = curl_init();
-			curl_setopt($ch, CURLOPT_POST , 1 );
-			curl_setopt($ch, CURLOPT_POSTFIELDS , $postdata );
-			curl_setopt($ch, CURLOPT_URL , $url );
-			curl_setopt($ch, CURLOPT_HEADER , 1 );
-			curl_setopt($ch, CURLINFO_HEADER_OUT , TRUE );
-			curl_setopt($ch, CURLOPT_RETURNTRANSFER , 1 );
-			curl_setopt($ch, CURLOPT_SSL_VERIFYPEER , TRUE );
-			curl_setopt($ch, CURLOPT_SSLVERSION , 6 ); // use only TLSv1.2
-			$result = curl_exec( $ch );
-			curl_close( $ch );
+			curl_setopt($ch, CURLOPT_POST, 1);
+			curl_setopt($ch, CURLOPT_POSTFIELDS, $postdata);
+			curl_setopt($ch, CURLOPT_URL, $url);
+			curl_setopt($ch, CURLOPT_HEADER, 1);
+			curl_setopt($ch, CURLINFO_HEADER_OUT, TRUE);
+			curl_setopt($ch, CURLOPT_RETURNTRANSFER, 1);
+			curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, TRUE);
+			curl_setopt($ch, CURLOPT_SSLVERSION, 6); // use only TLSv1.2
+
+			$result = curl_exec($ch);
+			curl_close($ch);
 		}
 	}
 }
