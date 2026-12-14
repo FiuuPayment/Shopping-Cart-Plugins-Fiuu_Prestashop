@@ -851,6 +851,8 @@ class MOLPay extends PaymentModule {
 		curl_setopt($ch, CURLOPT_URL, $this->getReturnIpnUrl());
 		curl_setopt($ch, CURLOPT_RETURNTRANSFER, 1);
 		curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, TRUE);
+		curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 5);
+		curl_setopt($ch, CURLOPT_TIMEOUT, 15);
 
 		curl_exec($ch);
 		curl_close($ch);
