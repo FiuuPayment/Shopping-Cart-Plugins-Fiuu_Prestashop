@@ -540,4 +540,231 @@ class MOLPay extends PaymentModule {
 	public function getReturnIpnUrl() {
 		return $this->getPaymentHost().'/MOLPay/API/chkstat/returnipn.php';
 	}
+
+	/**
+	 * Read the payment response posted by Fiuu
+	 *
+	 * @return array
+	 */
+	public function getPaymentResponse() {
+		$response = array();
+
+		foreach (array('nbcb', 'amount', 'orderid', 'tranID', 'status', 'domain', 'currency', 'appcode', 'paydate', 'skey') as $field) {
+			$response[$field] = isset($_POST[$field]) ? (string)$_POST[$field] : '';
+		}
+
+		return $response;
+	}
+
+	/**
+	 * Check the skey and merchant ID of a payment response
+	 *
+	 * @param array $response
+	 * @return boolean
+	 */
+	public function isValidResponse($response) {
+		$merchant_id = trim((string)Configuration::get('MOLPAY_MERCHANT_ID'));
+		$secretkey = (string)Configuration::get('MOLPAY_MERCHANT_SKEY');
+
+		$key0 = md5($response['tranID'].$response['orderid'].$response['status'].$response['domain'].$response['amount'].$response['currency']);
+		$key1 = md5($response['paydate'].$response['domain'].$key0.$response['appcode'].$secretkey);
+
+		return hash_equals($key1, $response['skey']) && $response['domain'] === $merchant_id;
+	}
+
+	/**
+	 * Create or update the order for a valid payment response
+	 *
+	 * @param array $response
+	 * @return boolean
+	 */
+	public function processResponse($response) {
+		$id_cart = (int)$response['orderid'];
+		$id_order = (int)Order::getOrderByCartId($id_cart);
+
+		if ($id_order) {
+			$this->updateOrder(new Order($id_order), $response);
+
+			return true;
+		}
+
+		return $this->createOrder(new Cart($id_cart), $response);
+	}
+
+	/**
+	 * Order status for a payment response
+	 *
+	 * @param array $response
+	 * @param int $id_currency
+	 * @return int
+	 */
+	private function getResponseState($response, $id_currency) {
+		if ($response['status'] === "22") {
+			return (int)Configuration::get('PS_OS_PREPARATION');
+		}
+
+		if ($response['status'] !== "00") {
+			return (int)Configuration::get('PS_OS_ERROR');
+		}
+
+		// Paid currency must match the order currency (Fiuu returns MYR as "RM")
+		$order_currency = new Currency((int)$id_currency);
+		$paid_currency = strtoupper($response['currency']);
+
+		if ($paid_currency == "RM") {
+			$paid_currency = "MYR";
+		}
+
+		if ($paid_currency !== strtoupper((string)$order_currency->iso_code)) {
+			return (int)Configuration::get('PS_OS_ERROR');
+		}
+
+		return (int)Configuration::get('PS_OS_PAYMENT');
+	}
+
+	/**
+	 * Create the order for a payment response
+	 *
+	 * @param Cart $cart
+	 * @param array $response
+	 * @return boolean
+	 */
+	private function createOrder($cart, $response) {
+		if (!Validate::isLoadedObject($cart) || $cart->id_customer == 0 || $cart->id_address_delivery == 0 || $cart->id_address_invoice == 0) {
+			return false;
+		}
+
+		if (!$this->active || !Module::isEnabled($this->name)) {
+			return false;
+		}
+
+		$customer = new Customer($cart->id_customer);
+
+		if (!Validate::isLoadedObject($customer)) {
+			return false;
+		}
+
+		$extra_vars = array('transaction_id' => $response['tranID']);
+
+		return (bool)$this->validateOrder(
+			(int)$cart->id,
+			$this->getResponseState($response, $cart->id_currency),
+			$response['amount'],
+			$this->displayName,
+			$this->getResponseMessage(),
+			$extra_vars,
+			null,
+			false,
+			$customer->secure_key,
+			null
+		);
+	}
+
+	/**
+	 * Update an existing order, only when it is still unpaid
+	 *
+	 * @param Order $order
+	 * @param array $response
+	 */
+	private function updateOrder($order, $response) {
+		$accepted_state = (int)Configuration::get('PS_OS_PAYMENT');
+		$error_state = (int)Configuration::get('PS_OS_ERROR');
+		$current_state = (int)$order->current_state;
+
+		// Unpaid: pending, failed or on backorder, and never at Payment accepted before
+		$unpaid_states = array(
+			(int)Configuration::get('PS_OS_PREPARATION'),
+			$error_state,
+			(int)Configuration::get('PS_OS_OUTOFSTOCK_PAID'),
+			(int)Configuration::get('PS_OS_OUTOFSTOCK_UNPAID')
+		);
+
+		if (!in_array($current_state, $unpaid_states) || $this->hasBeenAccepted($order)) {
+			return;
+		}
+
+		$new_state = $this->getResponseState($response, $order->id_currency);
+
+		// Paid amount must match the order total, as validateOrder() checks for a new order
+		$paid_amount = number_format((float)$response['amount'], 2);
+		$order_total = number_format((float)$order->getOrdersTotalPaid(), 2);
+
+		if ($new_state == $accepted_state && $paid_amount !== $order_total) {
+			$new_state = $error_state;
+		}
+
+		$history = new OrderHistory();
+		$history->id_order = (int)$order->id;
+		$history->changeIdOrderState($new_state, $order, true);
+		$history->addWithemail(true);
+
+		$payments = $order->getOrderPaymentCollection();
+
+		if (isset($payments[0])) {
+			$payments[0]->transaction_id = $response['tranID'];
+			$payments[0]->save();
+		}
+
+		$message = new Message();
+		$message->message = $this->getResponseMessage();
+		$message->id_cart = (int)$order->id_cart;
+		$message->id_customer = (int)$order->id_customer;
+		$message->id_order = (int)$order->id;
+		$message->private = 1;
+		$message->add();
+	}
+
+	/**
+	 * Check whether an order has been at Payment accepted
+	 *
+	 * @param Order $order
+	 * @return boolean
+	 */
+	private function hasBeenAccepted($order) {
+		$history = $order->getHistory((int)$this->context->language->id, (int)Configuration::get('PS_OS_PAYMENT'));
+
+		return count($history) > 0;
+	}
+
+	/**
+	 * Payment response as text, saved as a private order message
+	 *
+	 * @return string
+	 */
+	private function getResponseMessage() {
+		$lines = array();
+
+		foreach ($_POST as $k => $v) {
+			if (is_string($v)) {
+				$lines[] = "[".$k."]=".$v;
+			}
+		}
+
+		return implode("\n ", $lines);
+	}
+
+	/**
+	 * Acknowledge the payment response to Fiuu (return IPN)
+	 */
+	public function sendReturnIpn() {
+		$post_data = array();
+
+		foreach ($_POST as $k => $v) {
+			if (is_string($v)) {
+				$post_data[] = $k."=".$v;
+			}
+		}
+
+		$post_data[] = "treq=1"; // Additional parameter for IPN
+
+		$ch = curl_init();
+		curl_setopt($ch, CURLOPT_POST, 1);
+		curl_setopt($ch, CURLOPT_POSTFIELDS, implode("&", $post_data));
+		curl_setopt($ch, CURLOPT_URL, $this->getReturnIpnUrl());
+		curl_setopt($ch, CURLOPT_RETURNTRANSFER, 1);
+		curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, TRUE);
+
+		curl_exec($ch);
+		curl_close($ch);
+	}
 }
