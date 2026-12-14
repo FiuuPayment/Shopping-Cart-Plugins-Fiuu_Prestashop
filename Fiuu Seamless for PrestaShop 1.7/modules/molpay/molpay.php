@@ -251,7 +251,7 @@ class MOLPay extends PaymentModule {
 		$av_channels = array();
 
 		foreach ($this->molpay_channels as $k => $v) {
-			if (Configuration::get($k."_on") && in_array($currency_code, $v['currency'])) {
+			if ($this->isChannelAvailable($k, $currency_code)) {
 				foreach ($v as $kk => $vv) {
 					if ($kk == 'logo') {
 						$v['logo'] = $this->_path.$v['logo'];
@@ -552,6 +552,21 @@ class MOLPay extends PaymentModule {
 	 */
 	public function getReturnIpnUrl() {
 		return $this->getPaymentHost().'/MOLPay/API/chkstat/returnipn.php';
+	}
+
+	/**
+	 * Check that a payment channel is enabled and supports the currency
+	 *
+	 * @param string $channel
+	 * @param string $currency_code
+	 * @return boolean
+	 */
+	public function isChannelAvailable($channel, $currency_code) {
+		if (!isset($this->molpay_channels[$channel]) || !Configuration::get($channel."_on")) {
+			return false;
+		}
+
+		return in_array($currency_code, $this->molpay_channels[$channel]['currency']);
 	}
 
 	/**

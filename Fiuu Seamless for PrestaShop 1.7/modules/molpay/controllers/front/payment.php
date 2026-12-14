@@ -41,31 +41,24 @@ class MOLPayPaymentModuleFrontController extends ModuleFrontController {
 		$cart = $this->context->cart;
 
 		if (!$this->module->checkCurrency($cart)) {
-			$molpayparams = array(
-				'status' => false, // Set False to show an error message.
-				'error_code' => "500",
-				'error_desc' => "Internal Server Error",
-				'failureurl' => (($_SERVER['HTTPS'] == "on") ? "https" : "http")."://".$_SERVER['HTTP_HOST'].__PS_BASE_URI__."index.php?controller=order"
-			);
+			$this->returnError("500", "Internal Server Error");
+		}
 
-			echo json_encode($molpayparams);
-			exit;
+		// Use the cart currency for the amount, the vcode and the payment channel
+		$currency_obj = new Currency((int)$cart->id_currency);
+		$currency_code = $currency_obj->iso_code;
+		$this->context->currency = $currency_obj;
 
-			$this->context->smarty->assign(array(
-				'status' => $molpayparams['status'],
-				'error_code' => $molpayparams['error_code'],
-				'error_desc' => $molpayparams['error_desc'],
-				'failureurl' => $molpayparams['failureurl'],
-			));
+		$channel = (string)Tools::getValue('payment_options');
+
+		if (!$this->module->isChannelAvailable($channel, $currency_code)) {
+			$this->returnError("400", "Payment channel is not available");
 		}
 
 		$customer = new Customer((int)$cart->id_customer);
 		$address = new Address(intval($cart->id_address_invoice));
 		$prod_obj = $cart->getProducts();
 		$country_obj = new Country(intval($address->id_country));
-
-		$currency_obj = $this->context->currency;
-		$currency_code = $currency_obj->iso_code;
 
 		// Fiuu Parameters
 		$molpayparams['status'] = true;
@@ -83,7 +76,7 @@ class MOLPayPaymentModuleFrontController extends ModuleFrontController {
 		}
 
 		$molpayparams['mpscountry'] = $country_obj->iso_code;
-		$molpayparams['mpschannel'] = $_POST['payment_options'];
+		$molpayparams['mpschannel'] = $channel;
 		$vcode_str = $molpayparams['mpsamount'].$molpayparams['mpsmerchantid'].$molpayparams['mpsorderid'].Configuration::get('MOLPAY_MERCHANT_VKEY');
 
 		if (Configuration::get('MOLPAY_EXTENDED_VCODE')) {
@@ -98,25 +91,21 @@ class MOLPayPaymentModuleFrontController extends ModuleFrontController {
 
 		echo json_encode($molpayparams);
 		exit;
+	}
 
-		$this->context->smarty->assign(array(
-			'status' => $molpayparams['status'],
-			'mpsmerchantid' => $molpayparams['mpsmerchantid'],
-			'mpsamount' => $molpayparams['mpsamount'],
-			'mpsorderid' => $molpayparams['mpsorderid'],
-			'mpsbill_name' => $molpayparams['mpsbill_name'],
-			'mpsbill_email' => $molpayparams['mpsbill_email'],
-			'mpsbill_mobile' => $molpayparams['mpsbill_mobile'],
-			'mpsbill_desc' => $molpayparams['mpsbill_desc'],
-			'mpscountry' => $molpayparams['mpscountry'],
-			'mpschannel' => $molpayparams['mpschannel'],
-			'mpsvcode' => $molpayparams['mpsvcode'],
-			'mpscurrency' => $molpayparams['mpscurrency'],
-			'mpslangcode' => $molpayparams['mpslangcode'],
-			'mpsapiversion' => $molpayparams['mpsapiversion'],
-			'mpsreturnurl' => $molpayparams['mpsreturnurl'],
+	/**
+	 * Return an error to the seamless script, which sends the customer back to checkout
+	 *
+	 * @param string $code
+	 * @param string $description
+	 */
+	private function returnError($code, $description) {
+		echo json_encode(array(
+			'status' => false, // Set False to show an error message.
+			'error_code' => $code,
+			'error_desc' => $description,
+			'failureurl' => $this->context->link->getPageLink('order', true)
 		));
-
-		$this->setTemplate('payment_execution.tpl');
+		exit;
 	}
 }
