@@ -77,6 +77,18 @@ class MOLPayValidationModuleFrontController extends ModuleFrontController {
 			$PS_STATUS = Configuration::get('PS_OS_ERROR');
 		}
 
+		// Paid currency must match the order currency (Fiuu returns MYR as "RM")
+		$order_currency = new Currency((int)$cart->id_currency);
+		$paid_currency = strtoupper((string)$currency);
+
+		if ($paid_currency == "RM") {
+			$paid_currency = "MYR";
+		}
+
+		if ($status == "00" && $paid_currency !== strtoupper((string)$order_currency->iso_code)) {
+			$PS_STATUS = Configuration::get('PS_OS_ERROR');
+		}
+
 		$objOrder = new Order((int)Order::getOrderByCartId($cartid));
 
 		if (Order::getOrderByCartId($cartid) === false) {
