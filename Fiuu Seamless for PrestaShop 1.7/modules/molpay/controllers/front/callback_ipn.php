@@ -92,7 +92,23 @@ class MOLPaycallback_ipnModuleFrontController extends ModuleFrontController {
 		} else {
 			$current_state = $objOrder->current_state;
 
-			if ($current_state != 2) {
+			// Update only an order that is still unpaid: pending or failed, and never at Payment accepted before
+			// PrestaShop moves a new order to a backorder status when a product is out of stock
+			$unpaid_states = array(
+				(int)Configuration::get('PS_OS_PREPARATION'),
+				(int)Configuration::get('PS_OS_ERROR'),
+				(int)Configuration::get('PS_OS_OUTOFSTOCK_PAID'),
+				(int)Configuration::get('PS_OS_OUTOFSTOCK_UNPAID')
+			);
+
+			$paid_history = $objOrder->getHistory(
+				(int)$this->context->language->id,
+				(int)Configuration::get('PS_OS_PAYMENT')
+			);
+
+			$is_unpaid = in_array((int)$current_state, $unpaid_states) && count($paid_history) == 0;
+
+			if ($is_unpaid) {
 				$new_history = new OrderHistory();
 				$new_history->id_order = (int)$objOrder->id;
 				$new_history->changeIdOrderState($PS_STATUS, $objOrder, true);
