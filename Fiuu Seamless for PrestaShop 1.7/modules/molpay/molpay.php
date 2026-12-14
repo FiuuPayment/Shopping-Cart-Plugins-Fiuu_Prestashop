@@ -607,7 +607,7 @@ class MOLPay extends PaymentModule {
 		$response = array();
 
 		foreach (array('nbcb', 'amount', 'orderid', 'tranID', 'status', 'domain', 'currency', 'appcode', 'paydate', 'skey') as $field) {
-			$response[$field] = isset($_POST[$field]) ? (string)$_POST[$field] : '';
+			$response[$field] = (isset($_POST[$field]) && is_string($_POST[$field])) ? $_POST[$field] : '';
 		}
 
 		return $response;
@@ -622,6 +622,15 @@ class MOLPay extends PaymentModule {
 	public function isValidResponse($response) {
 		$merchant_id = trim((string)Configuration::get('MOLPAY_MERCHANT_ID'));
 		$secretkey = (string)Configuration::get('MOLPAY_MERCHANT_SKEY');
+
+		// The module is not configured yet
+		if ($merchant_id === '' || trim($secretkey) === '') {
+			return false;
+		}
+
+		if ($response['orderid'] === '' || $response['skey'] === '') {
+			return false;
+		}
 
 		$key0 = md5($response['tranID'].$response['orderid'].$response['status'].$response['domain'].$response['amount'].$response['currency']);
 		$key1 = md5($response['paydate'].$response['domain'].$key0.$response['appcode'].$secretkey);
