@@ -787,6 +787,11 @@ class MOLPay extends PaymentModule {
 			$new_state = $error_state;
 		}
 
+		// Order placed with another payment method: change it only when the Fiuu payment is accepted
+		if ($order->module !== $this->name && $new_state != $accepted_state) {
+			return;
+		}
+
 		// The same response can be sent more than once
 		$is_waiting = $response['status'] === "22" && $current_state != $error_state;
 
