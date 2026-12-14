@@ -109,6 +109,14 @@ class MOLPaycallback_ipnModuleFrontController extends ModuleFrontController {
 			$is_unpaid = in_array((int)$current_state, $unpaid_states) && count($paid_history) == 0;
 
 			if ($is_unpaid) {
+				// Paid amount must match the order total, as validateOrder() checks for a new order
+				$paid_amount = number_format((float)$amount, 2);
+				$order_total = number_format((float)$objOrder->getOrdersTotalPaid(), 2);
+
+				if ($status == "00" && $paid_amount !== $order_total) {
+					$PS_STATUS = Configuration::get('PS_OS_ERROR');
+				}
+
 				$new_history = new OrderHistory();
 				$new_history->id_order = (int)$objOrder->id;
 				$new_history->changeIdOrderState($PS_STATUS, $objOrder, true);
