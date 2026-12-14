@@ -8,7 +8,7 @@ The Fiuu PrestaShop Plugin makes it easy to add Fiuu payment gateway to your Pre
 Prerequisites
 -------------
 
-* PrestaShop 1.7.
+* PrestaShop 1.7 (tested on 1.7.8.11).
 * Fiuu Production or Sandbox account, with the Merchant ID, Verify Key and Secret Key from the Fiuu merchant portal.
 
 
