@@ -2,7 +2,7 @@
 <module>
     <name>molpay</name>
     <displayName><![CDATA[Fiuu - Leading Payment Gateway in South East Asia]]></displayName>
-    <version><![CDATA[3.0.0]]></version>
+    <version><![CDATA[3.1.0]]></version>
     <description><![CDATA[The leading payment gateway in South East Asia Grow your business with Fiuu payment solutions &amp; free features: Physical Payment at 7-Eleven, Seamless Checkout, Tokenization, Loyalty Program and more.]]></description>
     <author><![CDATA[Fiuu]]></author><author_uri><![CDATA[https://github.com/FiuuPayment/Shopping-Cart-Plugins-Fiuu_Prestashop]]></author_uri>
     <tab><![CDATA[payments_gateways]]></tab>

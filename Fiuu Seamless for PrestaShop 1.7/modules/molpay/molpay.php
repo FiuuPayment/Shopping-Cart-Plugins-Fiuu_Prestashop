@@ -78,7 +78,7 @@ class MOLPay extends PaymentModule {
 	public function __construct() {
 		$this->name = 'molpay';
 		$this->tab = 'payments_gateways';
-		$this->version = '3.0.0';
+		$this->version = '3.1.0';
 		$this->author = 'Fiuu';
 		$this->author_uri = 'https://github.com/FiuuPayment/Shopping-Cart-Plugins-Fiuu_Prestashop';
 		$this->controllers = array('payment', 'validation');
@@ -129,7 +129,7 @@ class MOLPay extends PaymentModule {
 	 * @return boolean
 	 */
 	public function install() {
-		if (!parent::install() || !$this->registerHook('paymentOptions') || !$this->registerHook('paymentReturn') || !$this->registerHook('payment') || !$this->registerHook('header')) {
+		if (!parent::install() || !$this->registerHook('paymentOptions') || !$this->registerHook('paymentReturn') || !$this->registerHook('payment') || !$this->registerHook('header') || !$this->getPendingState()) {
 			return false;
 		} else {
 			return true;
@@ -138,6 +138,7 @@ class MOLPay extends PaymentModule {
 
 	/**
 	 * Uninstall the Fiuu module from prestashop
+	 * The "Awaiting Fiuu payment" status is kept, because existing orders use it
 	 *
 	 * @return boolean
 	 */
@@ -292,9 +293,21 @@ class MOLPay extends PaymentModule {
 			return;
 		}
 
-		$state = $params['order']->getCurrentState();
+		$state = (int)$params['order']->getCurrentState();
+		$has_been_paid = $this->hasBeenAccepted($params['order']);
 
-		if ($state == Configuration::get('PS_OS_PAYMENT')) {
+		// PrestaShop moves an order to a backorder status when a product is out of stock
+		$backorder_states = array(
+			(int)Configuration::get('PS_OS_OUTOFSTOCK_PAID'),
+			(int)Configuration::get('PS_OS_OUTOFSTOCK_UNPAID')
+		);
+
+		$pending_states = array(
+			(int)$this->getPendingState(),
+			(int)Configuration::get('PS_OS_PREPARATION')
+		);
+
+		if ($state == Configuration::get('PS_OS_PAYMENT') || (in_array($state, $backorder_states) && $has_been_paid)) {
 			$this->smarty->assign(array(
 				'shop_name' => $this->context->shop->name,
 				'status' => '00',
@@ -305,7 +318,7 @@ class MOLPay extends PaymentModule {
 			if (isset($params['order']->reference) && !empty($params['order']->reference)) {
 				$this->smarty->assign('reference', $params['order']->reference);
 			}
-		} elseif ($state == Configuration::get('PS_OS_PREPARATION')) {
+		} elseif (in_array($state, $pending_states) || in_array($state, $backorder_states)) {
 			$this->smarty->assign(array(
 				'shop_name' => $this->context->shop->name,
 				'status' => '22',
@@ -542,6 +555,50 @@ class MOLPay extends PaymentModule {
 	}
 
 	/**
+	 * Order status for a pending payment. It is not a paid status.
+	 * Created on install or upgrade, and here when it is missing.
+	 *
+	 * @return int
+	 */
+	public function getPendingState() {
+		$id_state = (int)Configuration::get('MOLPAY_OS_PENDING');
+
+		if ($id_state) {
+			$state = new OrderState($id_state);
+
+			if (Validate::isLoadedObject($state) && !$state->deleted) {
+				return $id_state;
+			}
+		}
+
+		$state = new OrderState();
+		$state->name = array();
+
+		foreach (Language::getLanguages(false) as $language) {
+			$state->name[(int)$language['id_lang']] = 'Awaiting Fiuu payment';
+		}
+
+		$state->module_name = $this->name;
+		$state->color = '#34209E';
+		$state->send_email = false;
+		$state->invoice = false;
+		$state->logable = false;
+		$state->paid = false;
+		$state->shipped = false;
+		$state->delivery = false;
+		$state->hidden = false;
+		$state->unremovable = true;
+
+		if (!$state->add()) {
+			return 0;
+		}
+
+		Configuration::updateGlobalValue('MOLPAY_OS_PENDING', (int)$state->id);
+
+		return (int)$state->id;
+	}
+
+	/**
 	 * Read the payment response posted by Fiuu
 	 *
 	 * @return array
@@ -611,7 +668,7 @@ class MOLPay extends PaymentModule {
 	 */
 	private function getResponseState($response, $id_currency) {
 		if ($response['status'] === "22") {
-			return (int)Configuration::get('PS_OS_PREPARATION');
+			return (int)$this->getPendingState();
 		}
 
 		if ($response['status'] !== "00") {
@@ -683,7 +740,9 @@ class MOLPay extends PaymentModule {
 		$current_state = (int)$order->current_state;
 
 		// Unpaid: pending, failed or on backorder, and never at Payment accepted before
+		// Pending orders created before version 3.1.0 are at "Processing in progress"
 		$unpaid_states = array(
+			(int)$this->getPendingState(),
 			(int)Configuration::get('PS_OS_PREPARATION'),
 			$error_state,
 			(int)Configuration::get('PS_OS_OUTOFSTOCK_PAID'),
@@ -721,6 +780,8 @@ class MOLPay extends PaymentModule {
 		if (isset($payments[0])) {
 			$payments[0]->transaction_id = $response['tranID'];
 			$payments[0]->save();
+		} elseif ($new_state == $accepted_state) {
+			$order->addOrderPayment($response['amount'], $this->displayName, $response['tranID']);
 		}
 
 		$message = new Message();
