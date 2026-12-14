@@ -773,7 +773,14 @@ class MOLPay extends PaymentModule {
 			(int)Configuration::get('PS_OS_OUTOFSTOCK_UNPAID')
 		);
 
-		if (!in_array($current_state, $unpaid_states) || $this->hasBeenAccepted($order)) {
+		$is_unpaid = in_array($current_state, $unpaid_states);
+
+		// Order placed with another payment method: it waits for payment in that method's own status
+		if ($order->module !== $this->name && !$order->hasBeenPaid() && $current_state != (int)Configuration::get('PS_OS_CANCELED')) {
+			$is_unpaid = true;
+		}
+
+		if (!$is_unpaid || $this->hasBeenAccepted($order)) {
 			return;
 		}
 
@@ -808,6 +815,7 @@ class MOLPay extends PaymentModule {
 
 		if (isset($payments[0])) {
 			$payments[0]->transaction_id = $response['tranID'];
+			$payments[0]->payment_method = $this->displayName;
 			$payments[0]->save();
 		} elseif ($new_state == $accepted_state) {
 			$order->addOrderPayment($response['amount'], $this->displayName, $response['tranID']);
