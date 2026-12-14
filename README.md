@@ -3,19 +3,10 @@
 
 <img src="https://user-images.githubusercontent.com/38641542/74424141-5a900f80-4e8c-11ea-9452-dfd4d9ae1361.jpg">
 
-Fiuu Plugin for PrestaShop developed by Fiuu technical team.
+The Fiuu PrestaShop Plugin makes it easy to add Fiuu payment gateway to your PrestaShop shopping cart.
 
-Introduction
------
-
-This is the Fiuu Seamless payment module for PrestaShop 1.7. It adds Fiuu as a payment method at checkout, so shoppers can pay with cards, online banking, e-wallets and other channels enabled for your Fiuu account.
-
-Notes / Prerequisite
------
-
-Fiuu is not responsible for any problems that might arise from the use of this module. 
-Use at your own risk. Please backup any critical data before proceeding. For any query or 
-assistance, please email support@fiuu.com.
+Prerequisites
+-------------
 
 * PrestaShop 1.7.
 * Fiuu Production or Sandbox account, with the Merchant ID, Verify Key and Secret Key from the Fiuu merchant portal.
