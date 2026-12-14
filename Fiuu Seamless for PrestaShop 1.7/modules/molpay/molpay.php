@@ -573,22 +573,33 @@ class MOLPay extends PaymentModule {
 	}
 
 	/**
-	 * Create or update the order for a valid payment response
+	 * Create or update the order for a valid payment response.
+	 * The return page and the callback can arrive at the same time, so only one response per cart is processed at a time.
 	 *
 	 * @param array $response
 	 * @return boolean
 	 */
 	public function processResponse($response) {
 		$id_cart = (int)$response['orderid'];
-		$id_order = (int)Order::getOrderByCartId($id_cart);
+		$lock_name = pSQL('molpay_'.md5(_DB_NAME_._DB_PREFIX_.$id_cart));
 
-		if ($id_order) {
-			$this->updateOrder(new Order($id_order), $response);
-
-			return true;
+		if (!Db::getInstance()->getValue("SELECT GET_LOCK('".$lock_name."', 30)", false)) {
+			return false;
 		}
 
-		return $this->createOrder(new Cart($id_cart), $response);
+		try {
+			$id_order = (int)Order::getOrderByCartId($id_cart);
+
+			if ($id_order) {
+				$this->updateOrder(new Order($id_order), $response);
+
+				return true;
+			}
+
+			return $this->createOrder(new Cart($id_cart), $response);
+		} finally {
+			Db::getInstance()->getValue("SELECT RELEASE_LOCK('".$lock_name."')", false);
+		}
 	}
 
 	/**
@@ -691,6 +702,13 @@ class MOLPay extends PaymentModule {
 
 		if ($new_state == $accepted_state && $paid_amount !== $order_total) {
 			$new_state = $error_state;
+		}
+
+		// The same response can be sent more than once
+		$is_waiting = $response['status'] === "22" && $current_state != $error_state;
+
+		if ($new_state == $current_state || $is_waiting) {
+			return;
 		}
 
 		$history = new OrderHistory();

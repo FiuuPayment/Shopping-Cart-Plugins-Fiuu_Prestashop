@@ -36,6 +36,7 @@ class MOLPayValidationModuleFrontController extends ModuleFrontController {
 			$this->module->sendReturnIpn();
 		}
 
+		// The order may have been created by the callback, so read it from the cart
 		$id_order = (int)Order::getOrderByCartId((int)$response['orderid']);
 
 		if (!$id_order) {
@@ -44,6 +45,6 @@ class MOLPayValidationModuleFrontController extends ModuleFrontController {
 
 		$order = new Order($id_order);
 
-		Tools::redirect('index.php?controller=order-confirmation&id_cart='.(int)$order->id_cart.'&id_module='.$this->module->id.'&id_order='.$this->module->currentOrder.'&key='.$order->secure_key);
+		Tools::redirect('index.php?controller=order-confirmation&id_cart='.(int)$order->id_cart.'&id_module='.$this->module->id.'&id_order='.$id_order.'&key='.$order->secure_key);
 	}
 }
